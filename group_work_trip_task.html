@@ -479,7 +479,7 @@ function b3() {
   const ord = Object.keys(roles());
   $('conv3').innerHTML = convHTML('How to share', shareLines());
   bNotes(st.me === noteRole);
-  if (st.me === budgetRole()) $('notes').innerHTML += `<div class="h2">Price chart</div>${priceChartHTML()}` + priceChips('share');
+  if (st.me === budgetRole()) $('notes').innerHTML += `<div class="h2">Price chart</div>${priceChartHTML()}`;
 }
 function shareLines() {
   const bk = budgetRole(), L = [];
@@ -526,7 +526,7 @@ const PFAKES = { share:['🏨 Sapporo hotel: ¥9,000 a night','🛏️ Naha gues
   sap:['🍜 Miso ramen: ¥2,000','♨️ Jozankei hot springs: ¥1,500','🚡 Mt. Moiwa night view: ¥500'],
   nah:['🐋 Whale watching: ¥3,000','🐠 Churaumi Aquarium: ¥9,000','🍜 Okinawa soba: ¥2,500'] };
 function priceChartHTML() {
-  const P = sh().prices, IT = priceItems(), got = k => P[k] ? yen(IT[k].v) : '?';
+  const P = sh().prices, IT = priceItems(), got = k => (P[k] || IT[k].stage === 'share') ? yen(IT[k].v) : '?';
   let h = `<div class="money pc"><table><tr><td></td><td style="text-align:right;font-weight:700">❄️ Sapporo</td><td style="text-align:right;font-weight:700">🌺 Naha</td></tr>
     <tr><td>✈️ Flight</td><td>${yen(CITY.sap.flight)}</td><td>${yen(CITY.nah.flight)}</td></tr>
     <tr><td>🛏️ Guesthouse (1 night)</td><td>${got('sap_guest')}</td><td>${got('nah_guest')}</td></tr>
@@ -610,7 +610,7 @@ function worksheet(edit, withDays) {
     <div class="wr"><span>💴 Prize money</span>${box(yen(EACH))}</div>
     <div class="wr"><span>✈️ Flight</span>${box(neg(yen(CITY[c].flight)))}</div>
     <div class="wr"><span>🚌 Bus</span>${box(neg(yen(BUS)))}</div>
-    <div class="wr"><span>${sh().stay === 'hotel' ? '🏨 Hotel' : '🛏️ Guesthouse'}: ${box(known(stayK), P[stayK] ? 'sm' : 'sm q')} × 3 nights</span>${field('stay', true)}</div>
+    <div class="wr"><span>${sh().stay === 'hotel' ? '🏨 Hotel' : '🛏️ Guesthouse'}: ${box(yen(IT[stayK].v), 'sm')} × 3 nights</span>${field('stay', true)}</div>
     <div class="wr"><span>🍙 Meals</span>${box(neg('¥6,000'))}</div>
     <div class="wr tot"><span>= Total</span>${field('act')}</div>`;
   if (withDays) {
@@ -659,15 +659,15 @@ function b4() {
   $('conv4a').innerHTML = convHTML('Decide the city', decisionLines(0, 'Sapporo', 'Naha', true));
   $('cityPick').innerHTML = ['sap', 'nah'].map(c => `<button type="button" class="${city === c ? 'on' : ''}" onclick="pickCity('${c}')">${c === 'sap' ? '❄️' : '🌺'} ${CITY[c].name}</button>`).join('');
   const pre = city === 'nah' ? 'n' : 's';
-  const stayPics = city ? `<div class="opts" style="margin-bottom:6px">${[['Guesthouse',0,pre + 'guest'],['Hotel',0,pre + 'hotel']].map(x => optCard(x, false, '', true)).join('')}</div>` : '';
+  const stayPics = city ? `<div class="opts" style="margin-bottom:6px">${[['Guesthouse',CITY[city].guest,pre + 'guest'],['Hotel',CITY[city].hotel,pre + 'hotel']].map(x => optCard(x, false, '', false, ' a night')).join('')}</div>` : '';
   $('stayBox').innerHTML = city ? `<div class="h2">Guesthouse or hotel?</div>` + stayPics +
     convHTML('Decide where to stay', decisionLines(1, 'the guesthouse', 'the hotel', true)) +
     `<div class="seg" style="margin-top:10px">${[['guest','🛏️ Guesthouse'],['hotel','🏨 Hotel']].map(s => `<button type="button" class="${sh().stay === s[0] ? 'on' : ''}" onclick="setS('stay','${s[0]}')">${s[1]}</button>`).join('')}</div>` + (st.me === budgetRole() ? sheet(false) : '') : '';
   $('go4').disabled = !city;
 }
 function pickCity(c) { if (sh().city !== c) { setS('days', null); setS('city', c); } }
-function optCard(o, on, click, noPrice) {
-  return `<button type="button" class="opt${on ? ' on' : ''}" ${click ? `onclick="${click}"` : 'disabled'}><img src="${IMG[o[2]]}" alt="${o[0]}"><div>${o[0]}${noPrice ? '' : `<span class="yen">${yen(o[1])}</span>`}</div></button>`;
+function optCard(o, on, click, noPrice, unit) {
+  return `<button type="button" class="opt${on ? ' on' : ''}" ${click ? `onclick="${click}"` : 'disabled'}><img src="${IMG[o[2]]}" alt="${o[0]}"><div>${o[0]}${noPrice ? '' : `<span class="yen">${yen(o[1])}${unit || ''}</span>`}</div></button>`;
 }
 function b5() {
   if (!sh().city) return goTo(4);
