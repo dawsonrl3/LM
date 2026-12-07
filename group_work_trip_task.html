@@ -36,6 +36,7 @@
   .youare { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .youare small { width:100%; color:var(--muted); font-size:.75rem; }
   .seats > div { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--rule); font-size:.85rem; color:var(--muted); }
   .seats > div.in { color:var(--ink); font-weight:700; } .seats i { margin-left:auto; font-style:normal; font-size:.75rem; }
+  .bkbox { border:2px solid var(--ink); border-radius:12px; padding:4px 10px 10px; margin:10px 0; background:#fff; }
   .codebig { margin-top:14px; text-align:center; border:2px dashed var(--ink); border-radius:12px; padding:10px; background:#fff; }
   .codebig b { display:block; font-size:2.6rem; letter-spacing:.3em; line-height:1.2; }
   .codebig small { display:block; font-size:.75rem; color:var(--muted); }
@@ -405,11 +406,13 @@ function decisionLines(n, x, y, money) {
   const L = [
     line('A', `${p1}, which do you like, ${x} or ${y}?`),
     line(p1, `I like ___ because ___.`, 'suggest'),
+    line('A', `Any other reasons?`),
+    line(p1, `Also, ___.`, 'more reasons'),
     line('A', `${p2}, do you agree?`),
     line(p2, `Yes, I agree. ___ is good because ___.`, 'agree'),
     line(p2, `Hmm, I see your point, but I like ___ because ___.`, 'or disagree', true),
   ];
-  if (p3) L.push(line('A', `${p3}, what do you think?`), line(p3, `I like ___ because ___.`, 'your opinion'));
+  if (p3) L.push(line('A', `${p3}, what do you think?`), line(p3, `I like ___ because ___.`, 'your opinion'), line('A', `Why? Any other reasons?`), line(p3, `Also, ___.`, 'more reasons'));
   if (money) L.push(line('A', `${bk}, how much money is left?`), line(bk, `With ${x}, we have ¥___ left. With ${y}, we have ¥___ left.`, 'budget'));
   L.push(line('A', `Let’s vote. Who chooses ${x}? … Who chooses ${y}?`));
   if (st.size === 4) L.push(line('A', `It’s 2 to 2. C, do you have an idea?`, 'only if the vote is 2 to 2'), line('C', `How about ___? Is everyone OK with that?`, 'middle way'));
@@ -474,10 +477,31 @@ function b3() {
   $('card').innerHTML = `<div class="card"><div class="card-head ${c.cls}">${c.title}<small>Student ${st.me}</small></div><div class="card-body">${body}<div class="say"><b>Say this</b>${c.say}</div>${st.me === noteRole ? myPtsBtn(c) : ''}</div></div>` +
     (st.me === budgetRole() && !c.table ? `<div class="card"><div class="card-head money">Budget keeper: travel costs<small>Only you</small></div><div class="card-body">${basics}<p style="font-size:.76rem;color:var(--muted);margin-top:6px">Listen to your group for the hotel and guesthouse prices.</p></div></div>` : '');
   const ord = Object.keys(roles());
-  $('conv3').innerHTML = convHTML('How to share', [line('A', `Let’s share our cards. I’ll go first.`, 'then read your card')]
-    .concat(ord.slice(1).map(k => line('A', `${k}, please read your card.`))).concat([line('A', `Thank you, everyone. B, is the T-chart ready?`), line('B', `Yes, it’s ready!`)]));
+  $('conv3').innerHTML = convHTML('How to share', shareLines());
   bNotes(st.me === noteRole);
   if (st.me === budgetRole()) $('notes').innerHTML += `<div class="h2">Price chart</div>${priceChartHTML()}` + priceChips('share');
+}
+function shareLines() {
+  const bk = budgetRole(), L = [];
+  if (st.size === 3) {
+    L.push(line('A', `Let’s share our cards. I’ll go first. Sapporo’s good points are ___. Also, ___.`, 'read your card'),
+      line('A', `The bad points are ___. A guesthouse costs ¥___ a night, and a hotel costs ¥___ a night.`),
+      line('A', `B, did you get that?`), line('B', `So, Sapporo’s good points are ___. Is that right?`, 'check'),
+      line('A', `B, please tell us about Naha. What are the good points?`), line('B', `Naha’s good points are ___.`, 'read your card'),
+      line('A', `Any other good points?`), line('B', `Also, ___.`),
+      line('A', `What are the bad points?`), line('B', `The bad points are ___. Also, ___.`),
+      line('A', `How much is a guesthouse? How much is a hotel?`), line('B', `A guesthouse costs ¥___ a night. A hotel costs ¥___ a night.`),
+      line('A', `C, how much are the flights and the bus?`), line('C', `The flight to Sapporo costs ¥___. The flight to Naha costs ¥___. The bus costs ¥___.`, 'read your card'));
+  } else {
+    L.push(line('A', `Let’s share our cards. I’ll go first. Sapporo’s good points are ___. Also, ___. A guesthouse costs ¥___ a night.`, 'read your card'));
+    [['B','Sapporo','bad','A hotel'],['C','Naha','good','A hotel'],['D','Naha','bad','A guesthouse']].forEach(([k, city, gb, stay]) => L.push(
+      line('A', `${k}, what are ${city}’s ${gb} points?`), line(k, `${city}’s ${gb} points are ___.`, 'read your card'),
+      line('A', `Any other ${gb} points?`), line(k, `Also, ___.`),
+      line('A', `How much is a ${stay === 'A hotel' ? 'hotel' : 'guesthouse'}?`), line(k, `${stay} costs ¥___ a night.`)));
+    L.push(line('A', `D, how much are the flights and the bus?`), line('D', `The flight to Sapporo costs ¥___. The flight to Naha costs ¥___. The bus costs ¥___.`, 'read your card'));
+  }
+  L.push(line('A', `Thank you, everyone. B, is the T-chart ready?`), line('B', `Yes, it’s ready!`), line('A', `${bk}, do you have all the prices?`), line(bk, `Yes, I have them all!`));
+  return L;
 }
 function tchartHTML() {
   const N = sh().notes, order = Object.keys(N).sort((a, b) => N[a] - N[b]);
@@ -512,10 +536,11 @@ function priceChartHTML() {
   return h;
 }
 let pMsg = '';
-function priceChips(stage) {
+const PFAKE_DAY = { sap:[0,2,1], nah:[1,2,0] };
+function priceChips(stage, day) {
   const IT = priceItems(), P = sh().prices, F = sh().pfakes, c = sh().city;
-  const real = Object.keys(IT).filter(k => stage === 'share' ? IT[k].stage === 'share' : (IT[k].stage === 'days' && IT[k].city === c));
-  const fk = (stage === 'share' ? PFAKES.share : PFAKES[c] || []).map((t, i) => [stage === 'share' ? 's' + i : c + i, t]);
+  const real = Object.keys(IT).filter(k => stage === 'share' ? IT[k].stage === 'share' : (IT[k].stage === 'days' && IT[k].city === c && (day === undefined || IT[k].row.startsWith('d' + day + '_'))));
+  const fk = (stage === 'share' ? PFAKES.share : PFAKES[c] || []).map((t, i) => [stage === 'share' ? 's' + i : c + i, t, i]).filter(x => stage === 'share' || day === undefined || PFAKE_DAY[c][x[2]] === day);
   const all = real.map(k => ['p', k]).concat(fk.map(x => ['f', x]));
   const mixed = all.map((x, i) => [((i * 7919) % 13), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   return `<div class="h2">Tap the prices you hear</div><div class="chips">${mixed.map(([t, x]) => t === 'p'
@@ -537,7 +562,7 @@ function bNotes(canTap) {
   const used = new Set(order), fk = new Set(Object.keys(F).map(Number));
   const list = (city, gb) => order.filter(k => PTS[k] && PTS[k][1] === city && PTS[k][2] === gb).map(k => `<span>${PTS[k][0]}</span>`).join('');
   const mine = new Set(((st.size === 3 ? CARDS3 : CARDS4)[noteRole] || {}).pts || []);
-  const all = Object.keys(PTS).filter(k => !mine.has(k)).map(k => ['p', k]).concat(FAKES.map((f, i) => ['f', i]));
+  const all = Object.keys(PTS).map(k => ['p', k]).concat(FAKES.map((f, i) => ['f', i]));
   const seed = all.map((x, i) => [((i * 7919) % 17), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   $('notes').innerHTML = `<div class="h2">T-chart</div>${tchartHTML()}
     ${canTap ? '' : '<p style="font-size:.74rem;color:var(--muted);margin-top:6px">The note-taker fills in the T-chart. It appears on everyone’s phone.</p>'}
@@ -582,7 +607,7 @@ function worksheet(edit, withDays) {
     : box((minus ? '<b class="minus">−</b>' : '') + (val(k) ? yen(Number(val(k))) : '?'), val(k) ? '' : 'q');
   const neg = t => `<b class="minus">−</b>${t}`;
   let h = `<div class="ws"><h4>1. Trip costs (each person)</h4>
-    <div class="wr"><span>💴 Prize money</span>${box('¥60,000')}</div>
+    <div class="wr"><span>💴 Prize money</span>${box(yen(EACH))}</div>
     <div class="wr"><span>✈️ Flight</span>${box(neg(yen(CITY[c].flight)))}</div>
     <div class="wr"><span>🚌 Bus</span>${box(neg(yen(BUS)))}</div>
     <div class="wr"><span>${sh().stay === 'hotel' ? '🏨 Hotel' : '🛏️ Guesthouse'}: ${box(known(stayK), P[stayK] ? 'sm' : 'sm q')} × 3 nights</span>${field('stay', true)}</div>
@@ -657,8 +682,8 @@ function b5() {
   if (mine === dt) html += `<div class="card"><div class="card-head ink">${DAYNAMES[mine]}<small>Your card</small></div><div class="card-body"><div class="opts">${d[mine].map(o => optCard(o, false, '')).join('')}</div><div class="say"><b>Say this</b>On Day ${mine + 1}, we can choose ${d[mine][0][0]} or ${d[mine][1][0]}. ${d[mine][0][0]} is ${yen(d[mine][0][1])}, and ${d[mine][1][0]} is ${yen(d[mine][1][1])}.</div></div></div>`;
   else html += `<div class="card"><div class="card-head ink">${DAYNAMES[dt]}<small>Prices: listen to ${who}</small></div><div class="card-body"><div class="opts">${o.map(x => optCard(x, false, '', true)).join('')}</div></div></div>`;
   const intro = who === 'A' ? [line('A', `Let’s talk about Day 1. I have the card.`)] : [line('A', `Let’s talk about Day ${dt + 1}. ${who}, please read your card.`)];
+  if (bk) html += `<div class="bkbox">${priceChips('days', dt)}${sheet(true)}</div>`;
   html += convHTML(`${DAYNAMES[dt]}`, intro.concat([line(who, `On Day ${dt + 1}, we can choose ___ or ___. ___ is ¥___, and ___ is ¥___.`, 'read your day card')]).concat(decisionLines(dt + 2, o[0][0], o[1][0], true)));
-  html += bk ? priceChips('days') + sheet(true) : '';
   $('i5').innerHTML = `Do Day 1, then Day 2, then Day 3. Your lines have a coloured line.` + (mine !== undefined ? ` You have the card for Day ${mine + 1}.` : '') + (bk ? ' After each vote, choose the activity in your worksheet.' : '');
   $('days').innerHTML = html;
 }
@@ -667,8 +692,8 @@ function b6() {
   const ae = document.activeElement; if (ae && ae.dataset && ae.dataset.rep) { Object.keys(sh().rep).forEach(x => { const e = document.querySelector(`[data-show="${x}"]`); if (e) e.textContent = sh().rep[x] || '___'; }); return; }
   const city = sh().city ? CITY[sh().city].name : '___';
   const R = st.size === 3
-    ? { A:[['We chose ', city, '. ', 'The main reason was ', 'r1', '.']], B:[['On Day 1, we will ', 'r5', '. On Day 2, ', 'r6', '. On Day 3, ', 'r7', '.']], C:[['Our trip costs ', 'r2', ' each. We will have ', 'r8', ' left. We all agreed!']] }
-    : { A:[['We chose ', city, '. ', 'The main reason was ', 'r1', '.']], B:[['On Day 1, we will ', 'r5', '. On Day 2, ', 'r6', '. On Day 3, ', 'r7', '.']], C:[['Our vote was split on ', 'r3', ', so we chose ', 'r4', '.']], D:[['Our trip costs ', 'r2', ' each. We will have ', 'r8', ' left. We all agreed!']] };
+    ? { A:[['We chose ', city, '. ', 'The main reason was ', 'r1', '.']], B:[['On Day 1, we will ', 'r5', '. On Day 2, we will ', 'r6', '. On Day 3, we will ', 'r7', '.']], C:[['Our trip costs ', 'r2', ' each. We will have ', 'r8', ' left. We all agreed!']] }
+    : { A:[['We chose ', city, '. ', 'The main reason was ', 'r1', '.']], B:[['On Day 1, we will ', 'r5', '. On Day 2, we will ', 'r6', '. On Day 3, we will ', 'r7', '.']], C:[['Our vote was split on ', 'r3', ', so we chose ', 'r4', '.']], D:[['Our trip costs ', 'r2', ' each. We will have ', 'r8', ' left. We all agreed!']] };
   const isKey = x => /^r\d$/.test(x);
   $('report').innerHTML = Object.keys(R).map(k => {
     const mine = k === st.me;
