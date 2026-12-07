@@ -554,7 +554,7 @@ function board(where, showBudget) {
   const open = st.boardOpen !== false;
   el.innerHTML = `<details class="board" ${open ? 'open' : ''} ontoggle="st.boardOpen=this.open;save()"><summary>📋 Our notes (everyone sees this)</summary>
     <div class="tsub" style="padding:6px 0 4px">T-chart (from <span class="badge LB">B</span>)</div>${tchartHTML()}
-    <div class="tsub" style="padding:10px 0 4px">Prices and budget (from <span class="badge L${budgetRole()}">${budgetRole()}</span>)</div>${priceChartHTML()}${st.me === budgetRole() ? '' : `<div style="margin-top:8px">${worksheet(false, st.screen >= 5)}</div>`}</details>`;
+    <div class="tsub" style="padding:10px 0 4px">Prices and budget (from <span class="badge L${budgetRole()}">${budgetRole()}</span>)</div>${priceChartHTML()}<div style="margin-top:8px">${worksheet(false, st.screen >= 5)}</div></details>`;
 }
 function bNotes(canTap) {
   const N = sh().notes, F = sh().fakes;
