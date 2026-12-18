@@ -381,15 +381,15 @@ const GAPS = {
 };
 
 // Numbers in segs are gap ids. Student A owns paragraphs 1 and 3. Student B owns 2 and 4.
-// Skim sentences have NO gap: the hook + thesis (last sentence) of paragraph 1, and the first sentence of paragraphs 2-4.
+// Topic sentences (the first sentence of every paragraph) have NO gap, so students can skim them for the headings.
 const PARAS = [
-  {"n": 1, "owner": "A", "fig": 1, "segs": ["At university, you often work in groups. You make presentations together and ", 1, " questions in class. In job hunting, many Japanese ", 2, " use group discussions, because they want to see how you work with others. But group work often goes ", 3, ". One or two people do all the talking, and the others say almost ", 4, ". Why does this happen, and how can we make group work better?"]},
+  {"n": 1, "owner": "A", "fig": 1, "segs": ["Group work is a big part of university life and job hunting, but it often does not work well. At university, you make presentations together and ", 1, " questions in class. In job hunting, many Japanese ", 2, " use group discussions, because they want to see how you work with others. However, many groups go ", 3, " in the same way. One or two people do all the talking, and the others say almost ", 4, ". Why does this happen, and how can we make group work better?"]},
   {"n": 2, "owner": "B", "fig": 2, "segs": ["There are four main reasons why groups go wrong. First, some people think, “Someone else will do it.” In a group, it is easy to ", 5, ", so they do less work. Researchers call this “free riding.” Second, nobody knows their ", 6, ", so confident people take over and quiet people wait. Third, many students are ", 7, " of saying something wrong. In a 2024 survey of 1,344 students at four universities in western Japan, students wrote about times when they felt nervous in group work. The most common reasons were talking to new people and giving their opinions. Fourth, many people don’t want to ", 8, " with their friends, because they worry it will start a fight."]},
-  {"n": 3, "owner": "A", "fig": 3, "segs": ["Interestingly, the best groups are not always the groups with the smartest people. In a 2010 study in the US, researchers gave many groups different ", 9, " to solve. The groups with the smartest members did not always do best. The groups that did best were the groups where members took ", 10, " equally. When one person ", 11, " the conversation, the group did worse. Later, Google studied its own teams and found something similar. In its best teams, people felt ", 12, " to share their ideas, and everyone spoke for about the same amount of time."]},
-  {"n": 4, "owner": "B", "fig": 4, "segs": ["So, how can you make group work better? First, understand the ", 13, " before you start. Second, give everyone a ", 14, ": a leader, a note-taker, and a budget keeper. With a role, nobody can hide, and everyone knows their job. The leader asks each person for their ideas, one by one, so quiet people get a turn. A good leader talks less and ", 15, " more. In a group of four, you can add a compromise maker. If a vote is two to two, the compromise maker suggests a middle way. Finally, learn some useful phrases. “I see your point, but…” helps you disagree ", 16, ", without a fight. And remember, mistakes are OK. In a good group, every voice counts."]}
+  {"n": 3, "owner": "A", "fig": 3, "segs": ["Research shows that the best groups are not the groups with the smartest people, but the groups where everyone talks. In a 2010 study in the US, researchers gave many groups different ", 9, " to solve. The groups with the smartest members did not always do best. The groups that did best were the groups where members took ", 10, " equally. When one person ", 11, " the conversation, the group did worse. Later, Google studied its own teams and found something similar. In its best teams, people felt ", 12, " to share their ideas, and everyone spoke for about the same amount of time."]},
+  {"n": 4, "owner": "B", "fig": 4, "segs": ["There are three simple ways to make group work better. First, understand the ", 13, " before you start. Second, give everyone a ", 14, ": a leader, a note-taker, and a budget keeper. With a role, nobody can hide, and everyone knows their job. The leader asks each person for their ideas, one by one, so quiet people get a turn. A good leader talks less and ", 15, " more. In a group of four, you can add a compromise maker. If a vote is two to two, the compromise maker suggests a middle way. Finally, learn some useful phrases. “I see your point, but…” helps you disagree ", 16, ", without a fight. And remember, mistakes are OK. In a good group, every voice counts."]}
 ];
 
-const HEADINGS = {"a": "A Common Problem in Group Work", "b": "Four Reasons Groups Go Wrong", "c": "Why Equal Turns Matter", "d": "How to Make Group Work Better", "e": "How to Pass a Job Interview", "f": "Why Quiet People Should Work Alone"};
+const HEADINGS = {"a": "Important, but Often Difficult", "b": "Why Groups Have Problems", "c": "Good Groups Share the Talking", "d": "Three Steps to Better Teamwork", "e": "How to Pass a Job Interview", "f": "Why Quiet People Should Work Alone"};
 const HEAD_ORDER = ["c", "f", "a", "e", "d", "b"];
 const HEAD_ANSWER = {"1": "a", "2": "b", "3": "c", "4": "d"};
 
@@ -540,12 +540,21 @@ function appendGlossed(parent, str) {
   while ((m = GLOSS_RE.exec(str)) !== null) {
     const key = glossKey(m[0]);
     if (!key) continue;
-    if (m.index > last) parent.appendChild(document.createTextNode(str.slice(last, m.index)));
+    let before = str.slice(last, m.index), lead = '';
+    const lq = before.match(/[“‘("]+$/); if (lq) { lead = lq[0]; before = before.slice(0, -lead.length); }
+    if (before) parent.appendChild(document.createTextNode(before));
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'tw'; b.textContent = m[0]; b.dataset.k = key;
     b.addEventListener('click', ev => { ev.stopPropagation(); openGloss(key); });
-    parent.appendChild(b);
-    last = m.index + m[0].length;
+    const tail = (str.slice(m.index + m[0].length).match(/^[,.;:!?”’)"]+/) || [''])[0];
+    if (lead || tail) {
+      const w = document.createElement('span'); w.style.whiteSpace = 'nowrap';
+      if (lead) w.appendChild(document.createTextNode(lead));
+      w.appendChild(b);
+      if (tail) w.appendChild(document.createTextNode(tail));
+      parent.appendChild(w);
+    } else parent.appendChild(b);
+    last = m.index + m[0].length + tail.length;
   }
   if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
 }
